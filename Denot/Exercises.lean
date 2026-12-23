@@ -1,9 +1,20 @@
-import Mathlib.Data.Real.Archimedean
-import Mathlib.Order.OmegaCompletePartialOrder
-import Mathlib.Data.PFun
-import Mathlib.Data.Vector.Defs
-import Mathlib.Computability.Partrec
-import Mathlib.Util.WhatsNew
+/-
+Copyright (c) 2026 Jeremy Chen. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy Chen
+-/
+module
+
+public import Mathlib.Data.Real.Archimedean
+public import Mathlib.Order.OmegaCompletePartialOrder
+public import Mathlib.Data.PFun
+public import Mathlib.Data.Vector.Defs
+public import Mathlib.Computability.Partrec
+public import Mathlib.Util.WhatsNew
+
+/-! -/
+
+@[expose] public section
 
 open OmegaCompletePartialOrder
 
@@ -34,6 +45,15 @@ instance : OrderBot (α →. β) := inferInstanceAs (OrderBot (α → Part β))
 noncomputable instance : Domain (α →. β) where
 
 end PFun
+
+noncomputable instance ContinuousHom.instOrderBot {α β : Type*}
+    [OmegaCompletePartialOrder α] [OmegaCompletePartialOrder β] [OrderBot β] :
+    OrderBot (α →𝒄 β) where
+  bot := ContinuousHom.const ⊥
+  bot_le _ _ := bot_le
+
+noncomputable instance instDomainCont {α β : Type*}
+    [OmegaCompletePartialOrder α] [Domain β] : Domain (α →𝒄 β) where
 
 section P1
 
@@ -72,9 +92,7 @@ instance : PartialOrder (Chain P) where
   le_antisymm {x y} := by
     -- Let x y be chains, and assume x ≤ y and y ≤ x.
     intro hxy hyx
-    apply OrderHom.ext
-    -- Function extensionality: we show that x and y agree on all values n
-    funext n
+    ext n
     -- Use the definition of ≤ on Chains and antisymmetry.
     exact le_antisymm (hxy n) (hyx n)
 
@@ -190,11 +208,12 @@ instance : PartialOrder (P →o Q) where
   -- Antisymmetry: If f ⊑ g and g ⊑ f, then f = g by extensionality
   le_antisymm {f g} := by
     intro hfg hgf
-    apply OrderHom.ext
-    funext p
+    ext p
     exact le_antisymm (hfg p) (hgf p)
 
 end i
+
+namespace Graham
 
 def H : ℕ → ℕ → ℕ → ℕ
   | 0, _, b => b.succ
@@ -222,6 +241,8 @@ def grahamNumber : ℕ := grahamSeq 64
 #eval H 3 3 2    -- Result: 9 (3^2)
 -- Level 4: Tetration (2 ^^ 3 = 2^(2^2) = 2^4 = 16)
 #eval H 4 2 3 = 16    -- Result: 16
+
+end Graham
 
 
 section ii
@@ -325,13 +346,13 @@ The function f(x) = x / 2 has no fixed point since x = x/2 implies x = 0, which 
 abbrev Ioc01 : Set ℝ := Set.Ioc 0 1
 
 /-- Every chain in (0, 1] is bounded above by 1 -/
-private lemma Ioc01_bddAbove (c : Chain Ioc01) : BddAbove (Set.range fun n => (c n).val) := by
+public lemma Ioc01_bddAbove (c : Chain Ioc01) : BddAbove (Set.range fun n => (c n).val) := by
   use 1
   rintro _ ⟨n, rfl⟩
   exact (c n).property.2
 
 /-- Every chain in (0, 1] is nonempty (contains its first element) -/
-private lemma Ioc01_nonempty (c : Chain Ioc01) : (Set.range fun n => (c n).val).Nonempty :=
+public lemma Ioc01_nonempty (c : Chain Ioc01) : (Set.range fun n => (c n).val).Nonempty :=
   ⟨(c 0).val, 0, rfl⟩
 
 /--
@@ -908,6 +929,16 @@ notation "𝔹⊥" => Part Bool
 
 noncomputable instance : Domain ℕ⊥ where
 noncomputable instance : Domain 𝔹⊥ where
+
+noncomputable instance : OmegaCompletePartialOrder Unit where
+  ωSup _ := ()
+  le_ωSup _ _ := le_refl _
+  ωSup_le _ _ _ := le_refl _
+
+noncomputable instance : OrderBot Unit where
+  bot := ()
+  bot_le _ := le_refl _
+
 noncomputable instance : Domain Unit where
 
 noncomputable def denotAux : Ty → (D : Type) × Domain D
@@ -925,7 +956,7 @@ noncomputable instance instDomainTy (τ : Ty) : Domain ⟦τ⟧ := (denotAux τ)
 
 noncomputable def succ_bot : ℕ⊥ →𝒄 ℕ⊥ where
   toFun := Part.map Nat.succ
-  monotone' := fun _ _ h => Part.map Nat.succ h
+  monotone' := sorry
   map_ωSup' := sorry
 
 noncomputable def pred_bot : ℕ⊥ →𝒄 ℕ⊥ where
@@ -974,7 +1005,7 @@ noncomputable def Tm.denot : Tm Γ τ → ⟦Γ⟧ →𝒄 ⟦τ⟧
   | #i => ⟨⟨sorry, sorry⟩, sorry⟩
   | .fun e => ⟨⟨sorry, sorry⟩, sorry⟩
   | .app f a => ⟨⟨sorry, sorry⟩, sorry⟩
-  | fix(e) => ⟨⟨Scott.fix (Tm.denot e), sorry⟩, sorry⟩
+  | fix(e) => ⟨⟨sorry, sorry⟩, sorry⟩
 
 noncomputable instance : Denot (Tm Γ τ) (⟦Γ⟧ →𝒄 ⟦τ⟧) where denot := Tm.denot
 
